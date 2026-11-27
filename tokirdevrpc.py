@@ -204,6 +204,7 @@ async def load_app_assets():
                         APP_FIRST_ASSET_ID = asset_id
                     if asset_name:
                         APP_ASSET_NAME_TO_ID[asset_name] = asset_id
+                    print(f"{CYAN}  - Asset: {asset_name} -> {asset_id}{RESET}")
             print(f"{GREEN}[✔] App Assets Loaded: {len(APP_ASSET_IDS)} asset(s) found.{RESET}")
     except Exception as e:
         print(f"{YELLOW}[!] App Assets Fetch Warning: {e}{RESET}")
@@ -255,19 +256,9 @@ async def resolve_image(raw_key, allow_fallback=False):
     if key.lower() in APP_ASSET_NAME_TO_ID:
         return APP_ASSET_NAME_TO_ID[key.lower()]
 
-    if allow_fallback:
-        if APP_FIRST_ASSET_ID:
-            return APP_FIRST_ASSET_ID
-        try:
-            avatar_url = str(client.user.display_avatar.url)
-            fallback_mp = await resolve_external_url(avatar_url)
-            if fallback_mp:
-                return fallback_mp
-        except Exception:
-            pass
-
     if key.isdigit():
         return key
+
     return None
 
 
