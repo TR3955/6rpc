@@ -1,0 +1,4 @@
+config.json
+tokirdevrpc.pid
+__pycache__/
+*.pyc
