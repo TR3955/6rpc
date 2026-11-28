@@ -96,18 +96,19 @@ SESSION_START_TIME = int(time.time() * 1000)
 rpc_config = {
     "active": True,
     "type": 0,
+    "platform": "ps5",
     "stream_url": "https://www.twitch.tv/rockstargames",
     "status": "online",
     "line1": "Grand Theft Auto VI",
-    "line2": "Driving",
-    "line3": "Leonida",
+    "line2": "",
+    "line3": "",
     "large_image": "1572926057034678312",
-    "large_text": "TOKIR DEV",
+    "large_text": "Grand Theft Auto VI",
     "small_image_enabled": False,
     "small_image": "online_badge",
     "small_text": "Active",
-    "buttons_enabled": True,
-    "buttons": [{"label": "Play GTA VI", "url": "https://rockstargames.com"}],
+    "buttons_enabled": False,
+    "buttons": [],
 }
 
 TYPE_MAP = {
@@ -120,10 +121,12 @@ TYPE_MAP = {
 TYPE_NAMES = {v: k.capitalize() for k, v in TYPE_MAP.items()}
 
 VALID_STATUSES = {"online", "idle", "dnd", "invisible"}
+VALID_PLATFORMS = {"ps5", "ps4", "xbox", "desktop"}
 
 PRESETS = {
     "gaming": {
         "type": 0,
+        "platform": None,
         "line1": "Grand Theft Auto VI",
         "line2": "Driving",
         "line3": "Leonida",
@@ -132,8 +135,21 @@ PRESETS = {
         "buttons_enabled": True,
         "buttons": [{"label": "Play GTA VI", "url": "https://rockstargames.com"}],
     },
+    "ps5": {
+        "type": 0,
+        "platform": "ps5",
+        "line1": "Grand Theft Auto VI",
+        "line2": "",
+        "line3": "",
+        "large_image": "1572926057034678312",
+        "large_text": "Grand Theft Auto VI",
+        "small_image_enabled": False,
+        "buttons_enabled": False,
+        "buttons": [],
+    },
     "dev": {
         "type": 0,
+        "platform": None,
         "line1": "Visual Studio Code",
         "line2": "Coding Python & Node.js",
         "line3": "Building Bots",
@@ -144,6 +160,7 @@ PRESETS = {
     },
     "chill": {
         "type": 2,
+        "platform": None,
         "line1": "Spotify",
         "line2": "Late Night Vibes",
         "line3": "Chilling",
@@ -154,6 +171,7 @@ PRESETS = {
     },
     "stream": {
         "type": 1,
+        "platform": None,
         "stream_url": "https://www.twitch.tv/rockstargames",
         "line1": "TOKIR LIVE",
         "line2": "Streaming Now",
@@ -303,11 +321,18 @@ async def update_presence():
     activity_data = {
         "name": rpc_config["line1"],
         "type": rpc_config["type"],
-        "details": f"{rpc_config['line1']} | {rpc_config['line2']}",
-        "state": rpc_config["line3"],
         "application_id": str(CLIENT_ID),
         "timestamps": {"start": SESSION_START_TIME},
     }
+
+    if rpc_config["line2"]:
+        activity_data["details"] = f"{rpc_config['line1']} | {rpc_config['line2']}"
+
+    if rpc_config["line3"]:
+        activity_data["state"] = rpc_config["line3"]
+
+    if rpc_config.get("platform"):
+        activity_data["platform"] = rpc_config["platform"]
 
     if assets:
         activity_data["assets"] = assets
@@ -414,7 +439,8 @@ async def on_message(message):
                 "  !line2 <text>          - Set 2nd line (Details)\n"
                 "  !line3 <text>          - Set 3rd line (State)\n\n"
                 "🎭 Type, Status & Presets:\n"
-                "  !preset <name|list>    - Switch preset (gaming/dev/chill/stream)\n"
+                "  !preset <name|list>    - Switch preset (gaming/ps5/dev/chill/stream)\n"
+                "  !platform <mode>       - ps5 / ps4 / xbox / desktop / off\n"
                 "  !type <mode> [url]     - playing/streaming/listening/watching/competing\n"
                 "  !status <mode>         - online / idle / dnd / invisible\n\n"
                 "⏱️ Timer Controls:\n"
@@ -449,12 +475,14 @@ async def on_message(message):
                 if rpc_config["buttons"]
                 else "None"
             )
+            plat_str = rpc_config["platform"].upper() if rpc_config.get("platform") else "NONE"
             info_text = (
                 "```prolog\n"
                 "=== LIVE RPC PREVIEW ===\n"
                 f"Active      : {'ON' if rpc_config['active'] else 'OFF'}\n"
                 f"Status      : {rpc_config['status'].upper()}\n"
                 f"Type        : {TYPE_NAMES.get(rpc_config['type'], 'Playing')}\n"
+                f"Platform    : {plat_str}\n"
                 f"Line 1      : {rpc_config['line1']}\n"
                 f"Line 2      : {rpc_config['line2']}\n"
                 f"Line 3      : {rpc_config['line3']}\n"
@@ -518,6 +546,16 @@ async def on_message(message):
                 for key, val in preset.items():
                     rpc_config[key] = list(val) if isinstance(val, list) else val
                 rpc_config["active"] = True
+                await update_presence()
+
+        elif content.startswith("!platform "):
+            plat = content[10:].strip().lower()
+            if plat in {"off", "none", "clear"}:
+                rpc_config["platform"] = None
+                await update_presence()
+            elif plat in VALID_PLATFORMS:
+                rpc_config["platform"] = plat
+                rpc_config["type"] = 0
                 await update_presence()
 
         elif content.startswith("!type "):
