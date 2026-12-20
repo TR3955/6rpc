@@ -103,6 +103,13 @@ rpc_config = {
     "line1": "Grand Theft Auto VI",
     "line2": "",
     "line3": "",
+    "chapter_auto": True,
+    "chapter": "",
+    "mission": "",
+    "chapter_index": 0,
+    "party_enabled": False,
+    "party_current": 1,
+    "party_max": 4,
     "large_image": "1572926057034678312",
     "large_text": "Grand Theft Auto VI",
     "small_image_enabled": False,
@@ -111,6 +118,186 @@ rpc_config = {
     "buttons_enabled": False,
     "buttons": [],
 }
+
+GAME_CHAPTERS = [
+    (
+        ("grand theft auto vi", "gta vi", "gta 6"),
+        [
+            ("Chapter 1: Leonida", "Mission: Welcome to Vice City"),
+            ("Chapter 2: Vice Beach", "Mission: Bonnie & Clyde"),
+            ("Chapter 3: Grassrivers", "Mission: High Stakes Heist"),
+            ("Chapter 4: Downtown Vice", "Mission: The Big Score"),
+        ],
+    ),
+    (
+        ("grand theft auto v", "gta v", "gta 5"),
+        [
+            ("Chapter 1: Los Santos", "Mission: Franklin and Lamar"),
+            ("Chapter 2: Blaine County", "Mission: The Jewel Store Job"),
+            ("Chapter 3: Paleto Bay", "Mission: The Paleto Score"),
+            ("Chapter 4: Finale", "Mission: The Third Way"),
+        ],
+    ),
+    (
+        ("red dead redemption 2", "rdr2"),
+        [
+            ("Chapter 1: Colter", "Mission: Outlaws from the West"),
+            ("Chapter 2: Horseshoe Overlook", "Mission: Polite Society, Valentine Style"),
+            ("Chapter 3: Clemens Point", "Mission: Blood Feuds, Ancient and Modern"),
+            ("Chapter 4: Saint Denis", "Mission: Banking, The Old American Art"),
+        ],
+    ),
+    (
+        ("minecraft",),
+        [
+            ("Chapter 1: Overworld", "Mission: Surviving First Night"),
+            ("Chapter 2: The Nether", "Mission: Raid the Nether Fortress"),
+            ("Chapter 3: Stronghold", "Mission: Enter The End"),
+            ("Chapter 4: End Dimension", "Mission: Defeat the Ender Dragon"),
+        ],
+    ),
+    (
+        ("valorant",),
+        [
+            ("Episode 9: Act 3", "Mission: Competitive Ranked Match"),
+            ("Episode 9: Act 3", "Mission: Clutching 1v4 on Ascent"),
+            ("Episode 9: Act 3", "Mission: Unrated Lobby"),
+        ],
+    ),
+    (
+        ("god of war",),
+        [
+            ("Chapter 1: Fimbulwinter", "Mission: Surviving Fimbulwinter"),
+            ("Chapter 2: Svartalfheim", "Mission: The Quest for Tyr"),
+            ("Chapter 3: Asgard", "Mission: The Realms at War"),
+        ],
+    ),
+    (
+        ("spider-man", "spiderman"),
+        [
+            ("Chapter 1: New York City", "Mission: Surface Tension"),
+            ("Chapter 2: Queens", "Mission: Hunt to Live, Live to Hunt"),
+            ("Chapter 3: Symbiote Surge", "Mission: Together"),
+        ],
+    ),
+    (
+        ("cyberpunk",),
+        [
+            ("Act 1: Watson", "Mission: The Heist"),
+            ("Act 2: Night City", "Mission: Playing for Time"),
+            ("Act 3: Dogtown", "Mission: Phantom Liberty"),
+        ],
+    ),
+    (
+        ("elden ring",),
+        [
+            ("Chapter 1: Limgrave", "Mission: Stormveil Castle"),
+            ("Chapter 2: Liurnia", "Mission: Raya Lucaria Academy"),
+            ("Chapter 3: Leyndell", "Mission: Erdtree Capital"),
+        ],
+    ),
+    (
+        ("wukong",),
+        [
+            ("Chapter 1: Black Cloud, Red Fire", "Mission: Black Wind Mountain"),
+            ("Chapter 2: Yellow Sand, Desolate Dusk", "Mission: Yellow Wind Ridge"),
+            ("Chapter 3: White Snow, Ice Cold", "Mission: The New West"),
+        ],
+    ),
+    (
+        ("call of duty", "warzone", "modern warfare", "black ops"),
+        [
+            ("Campaign: Act 1", "Mission: Task Force 141 Ops"),
+            ("Multiplayer: Ranked", "Mission: Search & Destroy"),
+            ("Battle Royale: Urzikstan", "Mission: Squad Drop"),
+        ],
+    ),
+    (
+        ("fortnite",),
+        [
+            ("Chapter 6: Season 1", "Mission: Battle Royale Squads"),
+            ("Chapter 6: Season 1", "Mission: Victory Royale Push"),
+        ],
+    ),
+    (
+        ("bgmi", "pubg", "battlegrounds"),
+        [
+            ("Classic: Erangel", "Mission: Chicken Dinner Push"),
+            ("Classic: Livik", "Mission: Hot Drop Pochinki"),
+        ],
+    ),
+    (
+        ("free fire",),
+        [
+            ("Bermuda Ranked", "Mission: Booyah Push"),
+            ("Clash Squad", "Mission: Heroic Rank Push"),
+        ],
+    ),
+    (
+        ("solo leveling",),
+        [
+            ("Chapter 1: Double Dungeon", "Mission: Arise - Shadow Monarch"),
+            ("Chapter 2: Jeju Island", "Mission: S-Rank Gate Raid"),
+        ],
+    ),
+    (
+        ("the last of us", "tlou"),
+        [
+            ("Chapter 1: Quarantine Zone", "Mission: Outskirts"),
+            ("Chapter 2: Seattle Day 1", "Mission: Downtown Patrol"),
+        ],
+    ),
+    (
+        ("assassin's creed", "assassins creed"),
+        [
+            ("Sequence 1: Initiation", "Mission: Leap of Faith"),
+            ("Sequence 2: Brotherhood", "Mission: Synchronizing Viewpoints"),
+        ],
+    ),
+    (
+        ("resident evil",),
+        [
+            ("Chapter 1: The Village", "Mission: Survive the Ambush"),
+            ("Chapter 2: The Castle", "Mission: Escape the Maze"),
+        ],
+    ),
+    (
+        ("ghost of tsushima", "ghost of yotei"),
+        [
+            ("Act 1: Izuhara", "Mission: The Tale of Sensei Ishikawa"),
+            ("Act 2: Toyotama", "Mission: The Ghost of Yarikawa"),
+        ],
+    ),
+    (
+        ("forza",),
+        [
+            ("Horizon Festival", "Mission: Street Scene Championship"),
+            ("Free Roam", "Mission: Midnight Drift Run"),
+        ],
+    ),
+    (
+        ("fc 25", "fc 26", "fifa"),
+        [
+            ("Career Mode", "Mission: Champions League Final"),
+            ("Ultimate Team", "Mission: Division Rivals"),
+        ],
+    ),
+]
+
+
+def detect_game_chapter(game_name, index=0):
+    name_clean = str(game_name or "").strip()
+    lower_name = name_clean.lower()
+    for keywords, entries in GAME_CHAPTERS:
+        if any(k in lower_name for k in keywords):
+            return entries[index % len(entries)]
+    generic_entries = [
+        ("Chapter 1: Main Story", f"Mission: {name_clean} Campaign" if name_clean else "Mission: Main Story"),
+        ("Chapter 2: Exploration", "Mission: Open World Free Roam"),
+        ("Chapter 3: Boss Fight", "Mission: Final Showdown"),
+    ]
+    return generic_entries[index % len(generic_entries)]
+
 
 TYPE_MAP = {
     "playing": 0,
@@ -146,6 +333,10 @@ PRESETS = {
         "line1": "Grand Theft Auto VI",
         "line2": "",
         "line3": "",
+        "chapter_auto": True,
+        "chapter": "",
+        "mission": "",
+        "chapter_index": 0,
         "large_image": "1572926057034678312",
         "large_text": "Grand Theft Auto VI",
         "small_image_enabled": False,
@@ -351,6 +542,17 @@ def format_elapsed(start_ms):
     return f"{hours:02d}:{mins:02d}:{secs:02d}"
 
 
+def get_active_chapter_mission():
+    if rpc_config.get("chapter_auto") and rpc_config["type"] == 0:
+        auto_ch, auto_ms = detect_game_chapter(
+            rpc_config["line1"], rpc_config.get("chapter_index", 0)
+        )
+        ch = rpc_config.get("chapter") or auto_ch
+        ms = rpc_config.get("mission") or auto_ms
+        return ch, ms
+    return rpc_config.get("chapter", ""), rpc_config.get("mission", "")
+
+
 async def update_presence():
     global CURRENT_ACTIVE_APP_ID, CURRENT_USING_OFFICIAL
 
@@ -412,11 +614,27 @@ async def update_presence():
         "timestamps": {"start": SESSION_START_TIME},
     }
 
+    active_chapter, active_mission = get_active_chapter_mission()
+
     if rpc_config["line2"]:
         activity_data["details"] = f"{rpc_config['line1']} | {rpc_config['line2']}"
+    elif active_chapter:
+        activity_data["details"] = active_chapter
 
     if rpc_config["line3"]:
         activity_data["state"] = rpc_config["line3"]
+    elif active_mission:
+        activity_data["state"] = active_mission
+
+    if rpc_config.get("party_enabled"):
+        cur = max(1, int(rpc_config.get("party_current", 1)))
+        mx = max(cur, int(rpc_config.get("party_max", cur)))
+        activity_data["party"] = {
+            "id": f"tokir-party-{active_app_id}",
+            "size": [cur, mx],
+        }
+        if not activity_data.get("state"):
+            activity_data["state"] = "In Party"
 
     if rpc_config.get("platform"):
         activity_data["platform"] = rpc_config["platform"]
@@ -492,6 +710,9 @@ async def on_ready():
     await load_detectable_games()
     await load_app_assets()
     await update_presence()
+    active_chapter, active_mission = get_active_chapter_mission()
+    if active_chapter or active_mission:
+        print(f"{CYAN}[✔] Auto-Detected Story: {active_chapter} | {active_mission}{RESET}")
     if CURRENT_USING_OFFICIAL:
         print(f"{GREEN}[✔] Official Game Profile Linked: {rpc_config['line1']} (ID: {CURRENT_ACTIVE_APP_ID}){RESET}")
     else:
@@ -528,6 +749,10 @@ async def on_message(message):
                 "  !line1 <text>          - Set 1st line (Title)\n"
                 "  !line2 <text>          - Set 2nd line (Details)\n"
                 "  !line3 <text>          - Set 3rd line (State)\n\n"
+                "🎮 Chapter, Mission & Party:\n"
+                "  !chapter <text|auto|next|off> - Chapter auto-detect or custom\n"
+                "  !mission <text|auto|off>      - Mission auto-detect or custom\n"
+                "  !party <2/4|off>              - Set party size (e.g. 2/4)\n\n"
                 "🎭 Type, Status & Presets:\n"
                 "  !preset <name|list>    - Switch preset (gaming/ps5/dev/chill/stream)\n"
                 "  !platform <mode>       - ps5 / ps4 / xbox / desktop / off\n"
@@ -569,6 +794,13 @@ async def on_message(message):
             )
             plat_str = rpc_config["platform"].upper() if rpc_config.get("platform") else "NONE"
             mode_str = "OFFICIAL GAME" if CURRENT_USING_OFFICIAL else "CUSTOM APP"
+            active_ch, active_ms = get_active_chapter_mission()
+            ch_mode = "AUTO" if rpc_config.get("chapter_auto") else "MANUAL/OFF"
+            party_str = (
+                f"{rpc_config['party_current']}/{rpc_config['party_max']}"
+                if rpc_config.get("party_enabled")
+                else "OFF"
+            )
             info_text = (
                 "```prolog\n"
                 "=== LIVE RPC PREVIEW ===\n"
@@ -580,6 +812,9 @@ async def on_message(message):
                 f"Line 1      : {rpc_config['line1']}\n"
                 f"Line 2      : {rpc_config['line2']}\n"
                 f"Line 3      : {rpc_config['line3']}\n"
+                f"Chapter     : {active_ch or 'OFF'} ({ch_mode})\n"
+                f"Mission     : {active_ms or 'OFF'}\n"
+                f"Party       : {party_str}\n"
                 f"Timer       : {format_elapsed(SESSION_START_TIME)} elapsed\n"
                 f"Large Image : {rpc_config['large_image']} ({rpc_config['large_text']})\n"
                 f"Small Image : {'ON' if rpc_config['small_image_enabled'] else 'OFF'} | "
@@ -593,6 +828,7 @@ async def on_message(message):
 
         elif content.startswith("!line1 "):
             rpc_config["line1"] = content[7:].strip()
+            rpc_config["chapter_index"] = 0
             await update_presence()
 
         elif content.startswith("!line2 "):
@@ -602,6 +838,89 @@ async def on_message(message):
         elif content.startswith("!line3 "):
             rpc_config["line3"] = content[7:].strip()
             await update_presence()
+
+        elif content.startswith("!chapter "):
+            arg = content[9:].strip()
+            low = arg.lower()
+            if low == "auto":
+                rpc_config["chapter_auto"] = True
+                rpc_config["chapter"] = ""
+                rpc_config["mission"] = ""
+                rpc_config["line2"] = ""
+                rpc_config["line3"] = ""
+                await update_presence()
+            elif low == "next":
+                rpc_config["chapter_auto"] = True
+                rpc_config["chapter"] = ""
+                rpc_config["mission"] = ""
+                rpc_config["line2"] = ""
+                rpc_config["line3"] = ""
+                rpc_config["chapter_index"] = rpc_config.get("chapter_index", 0) + 1
+                await update_presence()
+            elif low in {"off", "none", "clear"}:
+                rpc_config["chapter_auto"] = False
+                rpc_config["chapter"] = ""
+                rpc_config["mission"] = ""
+                await update_presence()
+            else:
+                if rpc_config.get("chapter_auto") and not rpc_config.get("mission"):
+                    _, auto_ms = detect_game_chapter(
+                        rpc_config["line1"], rpc_config.get("chapter_index", 0)
+                    )
+                    rpc_config["mission"] = auto_ms
+                rpc_config["chapter_auto"] = False
+                rpc_config["chapter"] = arg
+                rpc_config["line2"] = ""
+                await update_presence()
+
+        elif content.startswith("!mission "):
+            arg = content[9:].strip()
+            low = arg.lower()
+            if low == "auto":
+                rpc_config["chapter_auto"] = True
+                rpc_config["mission"] = ""
+                rpc_config["line3"] = ""
+                await update_presence()
+            elif low in {"off", "none", "clear"}:
+                if rpc_config.get("chapter_auto") and not rpc_config.get("chapter"):
+                    auto_ch, _ = detect_game_chapter(
+                        rpc_config["line1"], rpc_config.get("chapter_index", 0)
+                    )
+                    rpc_config["chapter"] = auto_ch
+                rpc_config["chapter_auto"] = False
+                rpc_config["mission"] = ""
+                await update_presence()
+            else:
+                if rpc_config.get("chapter_auto") and not rpc_config.get("chapter"):
+                    auto_ch, _ = detect_game_chapter(
+                        rpc_config["line1"], rpc_config.get("chapter_index", 0)
+                    )
+                    rpc_config["chapter"] = auto_ch
+                rpc_config["chapter_auto"] = False
+                rpc_config["mission"] = arg
+                rpc_config["line3"] = ""
+                await update_presence()
+
+        elif content.startswith("!party "):
+            arg = content[7:].strip().lower()
+            if arg in {"off", "none", "clear", "0"}:
+                rpc_config["party_enabled"] = False
+                await update_presence()
+            else:
+                nums = re.findall(r"\d+", arg)
+                if len(nums) >= 2:
+                    cur = max(1, int(nums[0]))
+                    mx = max(cur, int(nums[1]))
+                    rpc_config["party_current"] = cur
+                    rpc_config["party_max"] = mx
+                    rpc_config["party_enabled"] = True
+                    await update_presence()
+                elif len(nums) == 1:
+                    mx = max(1, int(nums[0]))
+                    rpc_config["party_current"] = 1
+                    rpc_config["party_max"] = mx
+                    rpc_config["party_enabled"] = True
+                    await update_presence()
 
         elif content.startswith("!limage "):
             rpc_config["large_image"] = content[8:].strip()
@@ -684,7 +1003,17 @@ async def on_message(message):
                         for act in member.activities:
                             app_id = getattr(act, "application_id", None)
                             if app_id:
-                                grabbed = (str(app_id), getattr(act, "name", None))
+                                party_obj = getattr(act, "party", None)
+                                party_size = (
+                                    party_obj.get("size")
+                                    if isinstance(party_obj, dict)
+                                    else None
+                                )
+                                grabbed = (
+                                    str(app_id),
+                                    getattr(act, "name", None),
+                                    party_size,
+                                )
                                 break
                     if grabbed:
                         break
@@ -695,6 +1024,13 @@ async def on_message(message):
                 rpc_config["type"] = 0
                 if grabbed[1]:
                     rpc_config["line1"] = grabbed[1]
+                    rpc_config["chapter_index"] = 0
+                if isinstance(grabbed[2], (list, tuple)) and len(grabbed[2]) >= 2:
+                    rpc_config["party_current"] = max(1, int(grabbed[2][0]))
+                    rpc_config["party_max"] = max(
+                        rpc_config["party_current"], int(grabbed[2][1])
+                    )
+                    rpc_config["party_enabled"] = True
                 await update_presence()
                 await message.channel.send(
                     f"```prolog\nGrabbed Official Game: {rpc_config['line1']} (ID: {grabbed[0]})\n```"
