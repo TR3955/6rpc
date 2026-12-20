@@ -90,13 +90,14 @@ else:
 
 client = discord.Client()
 
-# Gateway timestamp MILLISECONDS mein hota hai
 SESSION_START_TIME = int(time.time() * 1000)
 
 rpc_config = {
     "active": True,
     "type": 0,
     "platform": "ps5",
+    "use_official_game": True,
+    "custom_app_id": None,
     "stream_url": "https://www.twitch.tv/rockstargames",
     "status": "online",
     "line1": "Grand Theft Auto VI",
@@ -127,6 +128,8 @@ PRESETS = {
     "gaming": {
         "type": 0,
         "platform": None,
+        "use_official_game": False,
+        "custom_app_id": None,
         "line1": "Grand Theft Auto VI",
         "line2": "Driving",
         "line3": "Leonida",
@@ -138,6 +141,8 @@ PRESETS = {
     "ps5": {
         "type": 0,
         "platform": "ps5",
+        "use_official_game": True,
+        "custom_app_id": None,
         "line1": "Grand Theft Auto VI",
         "line2": "",
         "line3": "",
@@ -150,6 +155,8 @@ PRESETS = {
     "dev": {
         "type": 0,
         "platform": None,
+        "use_official_game": False,
+        "custom_app_id": None,
         "line1": "Visual Studio Code",
         "line2": "Coding Python & Node.js",
         "line3": "Building Bots",
@@ -161,6 +168,8 @@ PRESETS = {
     "chill": {
         "type": 2,
         "platform": None,
+        "use_official_game": False,
+        "custom_app_id": None,
         "line1": "Spotify",
         "line2": "Late Night Vibes",
         "line3": "Chilling",
@@ -172,6 +181,8 @@ PRESETS = {
     "stream": {
         "type": 1,
         "platform": None,
+        "use_official_game": False,
+        "custom_app_id": None,
         "stream_url": "https://www.twitch.tv/rockstargames",
         "line1": "TOKIR LIVE",
         "line2": "Streaming Now",
@@ -201,6 +212,48 @@ APP_ASSET_IDS = set()
 APP_ASSET_NAME_TO_ID = {}
 APP_FIRST_ASSET_ID = None
 EXTERNAL_IMAGE_CACHE = {}
+
+DETECTABLE_LOADED = False
+DETECTABLE_BY_NAME = {}
+DETECTABLE_BY_ALIAS = {}
+CURRENT_ACTIVE_APP_ID = DEFAULT_CLIENT_ID
+CURRENT_USING_OFFICIAL = False
+
+
+async def load_detectable_games():
+    global DETECTABLE_LOADED
+    if DETECTABLE_LOADED:
+        return
+    DETECTABLE_LOADED = True
+    for path in ("/applications/detectable", "/games/detectable"):
+        try:
+            data = await client.http.request(Route("GET", path))
+            if isinstance(data, list) and data:
+                for item in data:
+                    gid = str(item.get("id", "")).strip()
+                    gname = str(item.get("name", "")).strip().lower()
+                    if gid and gname:
+                        DETECTABLE_BY_NAME[gname] = gid
+                        for alias in item.get("aliases") or []:
+                            aname = str(alias).strip().lower()
+                            if aname and aname not in DETECTABLE_BY_ALIAS:
+                                DETECTABLE_BY_ALIAS[aname] = gid
+                print(f"{GREEN}[✔] Official Discord Games Loaded: {len(DETECTABLE_BY_NAME)} games.{RESET}")
+                return
+        except Exception as e:
+            print(f"{YELLOW}[!] Official Games Fetch Warning ({path}): {e}{RESET}")
+
+
+async def find_official_game_id(game_name):
+    if not game_name:
+        return None
+    await load_detectable_games()
+    key = str(game_name).strip().lower()
+    if key in DETECTABLE_BY_NAME:
+        return DETECTABLE_BY_NAME[key]
+    if key in DETECTABLE_BY_ALIAS:
+        return DETECTABLE_BY_ALIAS[key]
+    return None
 
 
 async def load_app_assets():
@@ -299,29 +352,63 @@ def format_elapsed(start_ms):
 
 
 async def update_presence():
+    global CURRENT_ACTIVE_APP_ID, CURRENT_USING_OFFICIAL
+
     if not rpc_config["active"]:
         status_obj = getattr(discord.Status, rpc_config["status"], discord.Status.online)
         await client.change_presence(activity=None, status=status_obj)
         return
 
-    assets = {}
-    resolved_large = await resolve_image(rpc_config["large_image"], allow_fallback=True)
-    if resolved_large:
-        assets["large_image"] = resolved_large
-        if rpc_config["large_text"]:
-            assets["large_text"] = rpc_config["large_text"]
+    active_app_id = str(CLIENT_ID)
+    using_official = False
 
-    if rpc_config["small_image_enabled"] and rpc_config["small_image"]:
-        resolved_small = await resolve_image(rpc_config["small_image"], allow_fallback=False)
-        if resolved_small:
-            assets["small_image"] = resolved_small
-            if rpc_config["small_text"]:
-                assets["small_text"] = rpc_config["small_text"]
+    if rpc_config.get("custom_app_id"):
+        active_app_id = str(rpc_config["custom_app_id"])
+        using_official = active_app_id != str(CLIENT_ID)
+    elif rpc_config.get("use_official_game") and rpc_config["type"] == 0:
+        official_id = await find_official_game_id(rpc_config["line1"])
+        if official_id:
+            active_app_id = official_id
+            using_official = True
+
+    CURRENT_ACTIVE_APP_ID = active_app_id
+    CURRENT_USING_OFFICIAL = using_official
+
+    assets = {}
+    if using_official:
+        raw_large = str(rpc_config.get("large_image") or "").strip()
+        if raw_large.startswith(("http://", "https://", "mp:")):
+            resolved_large = await resolve_image(raw_large, allow_fallback=False)
+            if resolved_large:
+                assets["large_image"] = resolved_large
+                if rpc_config["large_text"]:
+                    assets["large_text"] = rpc_config["large_text"]
+        if rpc_config["small_image_enabled"] and rpc_config["small_image"]:
+            raw_small = str(rpc_config["small_image"]).strip()
+            if raw_small.startswith(("http://", "https://", "mp:")):
+                resolved_small = await resolve_image(raw_small, allow_fallback=False)
+                if resolved_small:
+                    assets["small_image"] = resolved_small
+                    if rpc_config["small_text"]:
+                        assets["small_text"] = rpc_config["small_text"]
+    else:
+        resolved_large = await resolve_image(rpc_config["large_image"], allow_fallback=True)
+        if resolved_large:
+            assets["large_image"] = resolved_large
+            if rpc_config["large_text"]:
+                assets["large_text"] = rpc_config["large_text"]
+
+        if rpc_config["small_image_enabled"] and rpc_config["small_image"]:
+            resolved_small = await resolve_image(rpc_config["small_image"], allow_fallback=False)
+            if resolved_small:
+                assets["small_image"] = resolved_small
+                if rpc_config["small_text"]:
+                    assets["small_text"] = rpc_config["small_text"]
 
     activity_data = {
         "name": rpc_config["line1"],
         "type": rpc_config["type"],
-        "application_id": str(CLIENT_ID),
+        "application_id": active_app_id,
         "timestamps": {"start": SESSION_START_TIME},
     }
 
@@ -341,7 +428,7 @@ async def update_presence():
         activity_data["url"] = rpc_config["stream_url"]
 
     if rpc_config["buttons_enabled"] and rpc_config["buttons"]:
-        btns = rpc_config["buttons"][:2]  # max 2 buttons
+        btns = rpc_config["buttons"][:2]
         activity_data["buttons"] = [b["label"] for b in btns]
         activity_data["metadata"] = {"button_urls": [b["url"] for b in btns]}
 
@@ -402,8 +489,13 @@ async def safe_delete(message):
 async def on_ready():
     print(f"\n{CYAN}[SUCCESS] TOKIR ANSARI DEV RPC Logged in as: {client.user} 🔥{RESET}")
     print(f"{YELLOW}Timer running continuously & Security Lock Active! ⏱️🛡️{RESET}")
+    await load_detectable_games()
     await load_app_assets()
     await update_presence()
+    if CURRENT_USING_OFFICIAL:
+        print(f"{GREEN}[✔] Official Game Profile Linked: {rpc_config['line1']} (ID: {CURRENT_ACTIVE_APP_ID}){RESET}")
+    else:
+        print(f"{YELLOW}[!] Official Game ID auto-match nahi mila — agar clickable page chahiye toh !grabid <user_id> ya !appid <id> use karo.{RESET}")
 
 
 @client.event
@@ -416,7 +508,6 @@ async def on_resumed():
 async def on_message(message):
     global SESSION_START_TIME
 
-    # Security: sirf logged-in user ya Master ID
     if message.author.id != client.user.id and message.author.id != ALLOWED_MASTER_ID:
         return
 
@@ -424,7 +515,6 @@ async def on_message(message):
     if not content.startswith("!"):
         return
 
-    # Duplicate command guard
     if message.id in PROCESSED_MSG_IDS:
         return
     PROCESSED_MSG_IDS.append(message.id)
@@ -441,6 +531,8 @@ async def on_message(message):
                 "🎭 Type, Status & Presets:\n"
                 "  !preset <name|list>    - Switch preset (gaming/ps5/dev/chill/stream)\n"
                 "  !platform <mode>       - ps5 / ps4 / xbox / desktop / off\n"
+                "  !appid <id|auto|custom>- Link Official Game Page or Custom App ID\n"
+                "  !grabid <@user|id>     - Copy Official Game ID from someone's profile\n"
                 "  !type <mode> [url]     - playing/streaming/listening/watching/competing\n"
                 "  !status <mode>         - online / idle / dnd / invisible\n\n"
                 "⏱️ Timer Controls:\n"
@@ -476,6 +568,7 @@ async def on_message(message):
                 else "None"
             )
             plat_str = rpc_config["platform"].upper() if rpc_config.get("platform") else "NONE"
+            mode_str = "OFFICIAL GAME" if CURRENT_USING_OFFICIAL else "CUSTOM APP"
             info_text = (
                 "```prolog\n"
                 "=== LIVE RPC PREVIEW ===\n"
@@ -483,6 +576,7 @@ async def on_message(message):
                 f"Status      : {rpc_config['status'].upper()}\n"
                 f"Type        : {TYPE_NAMES.get(rpc_config['type'], 'Playing')}\n"
                 f"Platform    : {plat_str}\n"
+                f"App ID      : {CURRENT_ACTIVE_APP_ID} ({mode_str})\n"
                 f"Line 1      : {rpc_config['line1']}\n"
                 f"Line 2      : {rpc_config['line2']}\n"
                 f"Line 3      : {rpc_config['line3']}\n"
@@ -557,6 +651,58 @@ async def on_message(message):
                 rpc_config["platform"] = plat
                 rpc_config["type"] = 0
                 await update_presence()
+
+        elif content.startswith("!appid "):
+            arg = content[7:].strip().lower()
+            if arg == "auto":
+                rpc_config["custom_app_id"] = None
+                rpc_config["use_official_game"] = True
+                await update_presence()
+            elif arg in {"custom", "default", "off"}:
+                rpc_config["custom_app_id"] = None
+                rpc_config["use_official_game"] = False
+                await update_presence()
+            elif arg.isdigit():
+                rpc_config["custom_app_id"] = arg
+                rpc_config["use_official_game"] = True
+                await update_presence()
+
+        elif content.startswith("!grabid "):
+            target_id = None
+            if message.mentions:
+                target_id = message.mentions[0].id
+            else:
+                digits = re.sub(r"\D", "", content[8:].strip())
+                if digits:
+                    target_id = int(digits)
+
+            grabbed = None
+            if target_id:
+                for guild in client.guilds:
+                    member = guild.get_member(target_id)
+                    if member and member.activities:
+                        for act in member.activities:
+                            app_id = getattr(act, "application_id", None)
+                            if app_id:
+                                grabbed = (str(app_id), getattr(act, "name", None))
+                                break
+                    if grabbed:
+                        break
+
+            if grabbed:
+                rpc_config["custom_app_id"] = grabbed[0]
+                rpc_config["use_official_game"] = True
+                rpc_config["type"] = 0
+                if grabbed[1]:
+                    rpc_config["line1"] = grabbed[1]
+                await update_presence()
+                await message.channel.send(
+                    f"```prolog\nGrabbed Official Game: {rpc_config['line1']} (ID: {grabbed[0]})\n```"
+                )
+            else:
+                await message.channel.send(
+                    "```prolog\nNo active game with Application ID found for that user.\n```"
+                )
 
         elif content.startswith("!type "):
             parts = content[6:].strip().split(None, 1)
@@ -650,7 +796,7 @@ async def on_message(message):
             return
 
         else:
-            return  # unknown command, kuch delete mat karo
+            return
 
         await safe_delete(message)
 
