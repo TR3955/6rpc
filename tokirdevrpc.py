@@ -1,3 +1,4 @@
+import sys
 import time
 import os
 import json
@@ -25,6 +26,7 @@ CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 PID_FILE = os.path.join(BASE_DIR, "tokirdevrpc.pid")
 DEFAULT_CLIENT_ID = "1567920183257862214"
 ALLOWED_MASTER_ID = 1351845223642300487
+RESET_TOKEN_MODE = "--reset-token" in sys.argv
 
 
 def ensure_single_instance():
@@ -74,16 +76,40 @@ def save_config(token):
         json.dump(config, f, indent=4)
 
 
+def prompt_token():
+    while True:
+        val = input(f"{YELLOW}Enter your Discord User Token: {RESET}").strip().strip('"').strip("'")
+        if val:
+            return val
+        print(f"{YELLOW}[!] Token empty nahi ho sakta, dobara daalo.{RESET}")
+
+
+def handle_invalid_token(reason="Token invalid ya expire ho gaya hai!"):
+    print(f"\n{YELLOW}[!] {reason} Naya token daalo:{RESET}")
+    try:
+        if os.path.exists(CONFIG_FILE):
+            os.remove(CONFIG_FILE)
+    except Exception:
+        pass
+    new_token = prompt_token()
+    save_config(new_token)
+    print(f"{GREEN}[✔] New token saved! Restarting RPC...{RESET}\n")
+    cleanup_pid()
+    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+
+
 config = load_config()
 
-if config.get("TOKEN"):
+if not RESET_TOKEN_MODE and config.get("TOKEN"):
     TOKEN = config["TOKEN"]
     CLIENT_ID = DEFAULT_CLIENT_ID
     if config.get("CLIENT_ID") != DEFAULT_CLIENT_ID:
         save_config(TOKEN)
     print(f"{GREEN}[✔] Token & Permanent App ID loaded automatically! 🚀{RESET}\n")
 else:
-    TOKEN = input(f"{YELLOW}Enter your Discord User Token: {RESET}").strip()
+    if RESET_TOKEN_MODE:
+        print(f"{CYAN}[↻] Token Change Mode (rpct) — Naya token daalo:{RESET}")
+    TOKEN = prompt_token()
     CLIENT_ID = DEFAULT_CLIENT_ID
     save_config(TOKEN)
     print(f"{GREEN}[✔] Token saved successfully! App ID locked permanently.{RESET}\n")
@@ -1140,4 +1166,15 @@ async def on_message(message):
         print(f"Command Error: {e}")
 
 
-client.run(TOKEN)
+try:
+    client.run(TOKEN)
+except discord.LoginFailure:
+    handle_invalid_token("Token invalid ya expire ho gaya hai!")
+except discord.ConnectionClosed as e:
+    if getattr(e, "code", None) == 4004:
+        handle_invalid_token("Token expire ya reset ho gaya hai (4004)!")
+    raise
+except discord.HTTPException as e:
+    if getattr(e, "status", None) == 401:
+        handle_invalid_token("Token unauthorized ya expire ho gaya hai (401)!")
+    raise
